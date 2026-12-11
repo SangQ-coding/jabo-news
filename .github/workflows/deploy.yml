@@ -34,6 +34,14 @@ jobs:
       - name: 사이트 생성
         run: python build.py
 
+      - name: Cloudflare Pages 프로젝트 준비 (이미 있으면 건너뜀)
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ vars.CF_PAGES_PROJECT || 'jabo-news' }} --production-branch=main
+
       - name: Cloudflare Pages에 배포
         uses: cloudflare/wrangler-action@v3
         with:

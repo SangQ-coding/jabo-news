@@ -14,7 +14,7 @@
 |---|---|
 | `/` | 최신 브리핑 (한눈에 보기, 분야별 기사 카드, 최근 7일 이슈) |
 | `/d/YYYY-MM-DD/` | 날짜별 브리핑, 이전/다음 날 이동 |
-| `/archive/` | 전체 날짜 목록 (분야별 기사 수 표시) |
+| `/archive/` | 월별 달력 (날짜별 기사 수·분야 비율) |
 | `/field/{auto,av,ev,uam,mobility,safety}/` | 분야별 최신순 목록, 지역·영향경로 필터 |
 | `/issues/`, `/issue/<id>/` | 이슈태그별 날짜순 타임라인 |
 | `/weekly/`, `/weekly/YYYY-MM-DD/` | 주간 리포트 (토~금, 금요일 날짜 기준). 매주 금요일 빌드 때 새 주가 추가됨 |
@@ -40,8 +40,9 @@ py -m http.server 8765 --directory dist
 3. 서비스 계정 이메일(`...@...iam.gserviceaccount.com`)을 시트에 **뷰어**로 공유합니다.
 
 ### 2) Cloudflare Pages
-1. Cloudflare 대시보드 → Workers & Pages → Pages 프로젝트 생성(이름 예: `jabo-news`, 직접 업로드 방식).
-2. 내 프로필 → API 토큰 → "Cloudflare Pages 편집" 권한 토큰 생성. 계정 ID도 복사해 둡니다.
+1. Cloudflare 계정에 로그인(없으면 가입)하고, 대시보드 오른쪽의 **계정 ID**를 복사해 둡니다.
+2. 내 프로필 → API 토큰 → 토큰 만들기 → 사용자 지정: 권한 `계정 · Cloudflare Pages · 편집`.
+3. Pages 프로젝트(`jabo-news`)는 첫 배포 때 워크플로가 자동으로 만듭니다.
 
 ### 3) 접근 제한 (Cloudflare Access, 50명까지 무료)
 1. Zero Trust → Access → Applications → Add → **Self-hosted**.
