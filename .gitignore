@@ -1,0 +1,6 @@
+dist/
+data/
+__pycache__/
+*.json.key
+service-account*.json
+.claude/

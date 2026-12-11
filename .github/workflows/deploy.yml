@@ -1,0 +1,42 @@
+name: 브리핑 사이트 빌드·배포
+
+on:
+  schedule:
+    - cron: "0 23 * * *"   # 매일 08:00 KST (06:30 예약작업이 끝난 뒤)
+    - cron: "30 0 * * *"   # 매일 09:30 KST (늦게 끝난 날 대비 재빌드)
+  workflow_dispatch:        # Actions 탭에서 수동 실행
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 시트 읽기 패키지 설치
+        run: pip install google-auth requests
+
+      - name: 구글 시트에서 기사 가져오기
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+        run: python fetch_sheet.py
+
+      - name: 사이트 생성
+        run: python build.py
+
+      - name: Cloudflare Pages에 배포
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT || 'jabo-news' }} --branch=main
