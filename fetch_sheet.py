@@ -46,12 +46,37 @@ def fetch_csv(url, required):
             time.sleep(5)
 
 
+def status_of(url):
+    try:
+        with urllib.request.urlopen(url, timeout=60) as res:
+            return res.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except urllib.error.URLError as e:
+        return str(e.reason)
+
+
+def diagnose(pub):
+    """실패 원인을 좁히기 위한 정보를 링크 키 없이 출력한다."""
+    m = re.search(r"/d/e/([^/?#]+)", pub)
+    key = m.group(1) if m else ""
+    shape = re.sub(r"/d/e/[^/?#]+", "/d/e/<키>", pub)
+    print(f"[진단] 링크 길이 {len(pub)}자, 키 길이 {len(key)}자, 모양: {shape}")
+    if key:
+        base = f"https://docs.google.com/spreadsheets/d/e/{key}"
+        print(f"[진단] pubhtml 응답: {status_of(base + '/pubhtml')}")
+        print(f"[진단] 첫 탭 CSV 응답: {status_of(base + '/pub?output=csv')}")
+
+
 def main():
     pub = os.environ.get("SHEET_PUB_URL", "").strip()
     if not pub:
         sys.exit("SHEET_PUB_URL 환경변수가 필요합니다.")
 
-    articles = fetch_csv(csv_url(pub, TABS["articles"][1]), required=True)
+    articles = fetch_csv(csv_url(pub, TABS["articles"][1]), required=False)
+    if articles is None:
+        diagnose(pub)
+        sys.exit("'기사' 탭을 읽지 못했습니다. 위 [진단] 줄을 확인해 주세요.")
     if not articles or articles[0][:1] != ["브리핑일"]:
         sys.exit("'기사' 탭 머리글을 찾지 못했습니다. 게시 설정을 확인해 주세요.")
     weekly = fetch_csv(csv_url(pub, TABS["weekly"][1]), required=False)
