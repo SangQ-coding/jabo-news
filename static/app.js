@@ -1,3 +1,6 @@
+// 사이트가 하위 경로에 있을 때의 접두어 (build.py의 SITE_BASE)
+const BASE = document.body.dataset.base || "";
+
 // 공통 도우미: 같은 그룹 버튼 중 하나만 눌린 상태로
 function pressOnly(container, selector, btn) {
   container.querySelectorAll(selector).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
@@ -11,13 +14,13 @@ function pressOnly(container, selector, btn) {
       const want = pick.value;
       if (!want) return;
       try {
-        const dates = await (await fetch("/dates.json")).json();
+        const dates = await (await fetch(BASE + "/dates.json")).json();
         // 고른 날짜에 브리핑이 없으면 그 이전 가장 가까운 날짜로
         let target = dates[0];
         for (const d of dates) { if (d <= want) target = d; else break; }
-        location.href = `/d/${target}/`;
+        location.href = `${BASE}/d/${target}/`;
       } catch (e) {
-        location.href = `/d/${want}/`;
+        location.href = `${BASE}/d/${want}/`;
       }
     });
   }

@@ -7,6 +7,7 @@ data/sheet.json(구글 시트 '기사' 탭 값)을 읽어 dist/ 에 정적 HTML�
 import calendar
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -21,7 +22,9 @@ STATIC = ROOT / "static"
 OUT = ROOT / "dist"
 
 SITE_TITLE = "자동차보험 뉴스 브리핑"
-KST = timezone(timedelta(hours=9))
+# 사이트가 하위 경로에 놓일 때의 접두어 (예: /jabo-news/비밀키). 루트에 놓이면 빈 문자열
+BASE = os.environ.get("SITE_BASE", "").rstrip("/")
+KST =timezone(timedelta(hours=9))
 
 # (시트의 분야명, URL 슬러그, 화면 표시명)
 FIELDS = [
@@ -263,7 +266,7 @@ class Site:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-base="{BASE}">
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/">{LOGO}<span>{SITE_TITLE}</span></a>
@@ -285,6 +288,8 @@ class Site:
 
 
 def write(rel, html):
+    if BASE:  # 사이트 내부 링크(/로 시작)에 하위 경로 접두어를 붙인다
+        html = html.replace('href="/', f'href="{BASE}/').replace('src="/', f'src="{BASE}/')
     path = OUT / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(html, encoding="utf-8")
