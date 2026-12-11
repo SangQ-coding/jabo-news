@@ -2,7 +2,7 @@ name: 브리핑 사이트 빌드·배포
 
 on:
   schedule:
-    - cron: "0 23 * * *"   # 매일 08:00 KST (06:30 예약작업이 끝난 뒤)
+    - cron: "0 23 * * *"   # 매일 08:00 KST (07:00 메일 분류 작업이 끝난 뒤)
     - cron: "30 0 * * *"   # 매일 09:30 KST (늦게 끝난 날 대비, 금요일 주간 총평 반영)
   workflow_dispatch:        # Actions 탭에서 수동 실행
   push:
@@ -27,10 +27,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 구글 시트(웹에 게시된 CSV)에서 기사 가져오기
-        env:
-          SHEET_PUB_URL: ${{ secrets.SHEET_PUB_URL }}
-        run: python fetch_sheet.py
+      # 비공개 데이터 저장소(메일을 15개 항목으로 나눈 파일)를 읽기 전용 배포 키로 가져온다
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/jabo-news-data
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
+          path: datarepo
+
+      - name: 브리핑 데이터 모으기
+        run: python load_data.py datarepo
 
       # 사이트는 비밀 경로(/jabo-news/<SITE_KEY>/) 아래에만 둔다. 링크를 아는 사람만 열 수 있다.
       - name: 사이트 생성
