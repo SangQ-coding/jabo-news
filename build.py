@@ -47,6 +47,8 @@ HEADER = {
     "요약3": "s3", "시사점": "implication", "원문링크": "url",
     "국내/해외": "region", "한줄요약": "oneline", "영향경로": "path", "이슈태그": "tag",
 }
+# 선택 열: 홈페이지용 짧은 요약(핵심 키워드 위주). 있으면 3줄 요약 대신 보여준다.
+OPTIONAL_HEADER = {"짧은요약1": "k1", "짧은요약2": "k2", "짧은요약3": "k3"}
 WEEKDAYS = "월화수목금토일"
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 IMPL_PREFIX_RE = re.compile(r"^\(([^)]{1,30})\)\s*")
@@ -77,11 +79,14 @@ def load():
     if missing:
         sys.exit(f"시트 머리글이 예상과 다릅니다. 없는 열: {missing}")
     idx = {HEADER[h]: header.index(h) for h in HEADER}
+    idx.update({k: header.index(h) for h, k in OPTIONAL_HEADER.items() if h in header})
 
     articles, problems, seen = [], [], {}
     for n, row in enumerate(rows[1:], start=2):
         row = list(row) + [""] * (len(header) - len(row))
         a = {k: clean(row[i]) for k, i in idx.items()}
+        for k in OPTIONAL_HEADER.values():
+            a.setdefault(k, "")
         where = f"{n}행"
         if not any(a.values()):
             continue
@@ -185,13 +190,19 @@ def badges(a, with_field=False):
 
 
 def summary_block(a):
-    items = "".join(f"<li>{escape(s)}</li>" for s in (a["s1"], a["s2"], a["s3"]) if s)
+    full = [s for s in (a["s1"], a["s2"], a["s3"]) if s]
+    short = [s for s in (a["k1"], a["k2"], a["k3"]) if s]
+    items = "".join(f"<li>{escape(s)}</li>" for s in (short or full))
+    orig = ""
+    if short:  # 짧은 요약을 보여줄 때는 원래 3줄 요약을 접어서 둔다
+        orig = ('<details class="sum-full"><summary>요약 자세히</summary><ul class="sum">'
+                + "".join(f"<li>{escape(s)}</li>" for s in full) + "</ul></details>")
     impl = ""
     if a["impl_text"]:
         paths = f'<span class="impl-paths">{escape(a["impl_paths"])}</span>' if a["impl_paths"] else ""
         impl = (f'<div class="impl"><span class="impl-label">국내 자동차보험 시사점{paths}</span>'
                 f'<p>{escape(a["impl_text"])}</p></div>')
-    return f'<ul class="sum">{items}</ul>{impl}'
+    return f'<ul class="sum{" sum-short" if short else ""}">{items}</ul>{orig}{impl}'
 
 
 def tag_link(a):

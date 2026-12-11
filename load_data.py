@@ -3,7 +3,7 @@
 
   py load_data.py <데이터 저장소 경로>
 
-- days/YYYY-MM-DD.json   하루치 브리핑 ({"브리핑일", "수집기간", "오늘의 핵심", "기사": [15개 항목]})
+- days/YYYY-MM-DD.json   하루치 브리핑 ({"브리핑일", "수집기간", "오늘의 핵심", "기사": [15개 항목 + "짧은요약"(3줄 목록)]})
 - weekly/YYYY-MM-DD.json 주간 총평 ({"기준일", "총평", "다음주 관전포인트"})
 build.py는 시트와 같은 행 형식을 읽으므로, 여기서 머리글 + 행 목록으로 바꿔 준다.
 표준 라이브러리만 사용한다.
@@ -15,7 +15,8 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "data" / "sheet.json"
 ARTICLE_COLS = ["브리핑일", "분야", "제목", "후속", "출처", "게시일시", "요약1", "요약2", "요약3",
-                "시사점", "원문링크", "국내/해외", "한줄요약", "영향경로", "이슈태그"]
+                "시사점", "원문링크", "국내/해외", "한줄요약", "영향경로", "이슈태그",
+                "짧은요약1", "짧은요약2", "짧은요약3"]
 WEEKLY_COLS = ["기준일", "총평", "다음주 관전포인트"]
 
 
@@ -48,7 +49,9 @@ def main():
             continue
         day = doc.get("브리핑일") or f.stem
         for a in doc.get("기사") or []:
-            a = {**a, "브리핑일": a.get("브리핑일") or day}
+            short = a.get("짧은요약") or []  # 홈페이지용 짧은 요약 3줄(목록)
+            a = {**a, "브리핑일": a.get("브리핑일") or day,
+                 **{f"짧은요약{i + 1}": short[i] if i < len(short) else "" for i in range(3)}}
             articles.append([text(a.get(c)) for c in ARTICLE_COLS])
 
     weekly = [WEEKLY_COLS]
